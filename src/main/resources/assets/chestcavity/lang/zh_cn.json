@@ -84,12 +84,10 @@
   "ftbquests.task.chestcavity.open_chest_cavity_task.inventoryType": "胸腔类型",
   "ftbquests.task.chestcavity.open_chest_cavity_task.value": "次数",
   "chestcavity.task.ftbquests.open_chest_cavity.title": "打开胸腔: %sx %s",
-  "jei.chestcavity.category.organ_source": "器官来源",
-  "jei.chestcavity.category.entity_organs": "生物器官",
+  "jei.chestcavity.category.entity_organs": "生物胸腔",
   "jei.chestcavity.category.culturing": "培养",
   "block.chestcavity.culture_vat": "培养罐",
-  "jei.chestcavity.organ_source.organ": "器官",
-  "jei.chestcavity.organ_source.sources": "来源生物",
-  "jei.chestcavity.entity_organs.entity": "生物",
-  "jei.chestcavity.entity_organs.organs": "产出器官"
+  "jei.chestcavity.entity_organs.title": "%s · %s 种生物",
+  "jei.chestcavity.entity_organs.no_egg": "该生物没有刷怪蛋",
+  "jei.chestcavity.layout.kubejs.relics": "遗物胸腔"
 }

@@ -6,6 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 import net.tigereye.chestcavity.ChestCavity;
+import net.tigereye.chestcavity.client.ClientChestCavityData;
 import net.tigereye.chestcavity.chestcavities.json.ChestCavityDataManager;
 import net.tigereye.chestcavity.chestcavities.json.ChestCavityDataSnapshot;
 import net.tigereye.chestcavity.chestcavities.json.DataResourceUtil;
@@ -134,7 +135,7 @@ public final class DataSnapshotPacket {
                     revision
             );
             if (snapshot.isUsable()) {
-                ChestCavityDataManager.applySnapshot(snapshot);
+                ClientChestCavityData.apply(snapshot);
             } else {
                 ChestCavity.LOGGER.warn("Rejected unusable client Chest Cavity data snapshot {}", revision);
             }

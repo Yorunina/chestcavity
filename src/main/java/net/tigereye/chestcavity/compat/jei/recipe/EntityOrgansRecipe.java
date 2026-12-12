@@ -1,31 +1,22 @@
 package net.tigereye.chestcavity.compat.jei.recipe;
 
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
+import net.tigereye.chestcavity.chestcavities.json.ccInvType.InventoryTypeData;
 
 import java.util.List;
 
-public class EntityOrgansRecipe {
-    private final ResourceLocation id;
-    private final EntityType<?> entityType;
-    private final List<ItemStack> organItems;
+public record EntityOrgansRecipe(InventoryTypeData layout, List<ItemStack> organs, List<Source> sources) {
+    public static final int PAGE_SIZE = 36;
 
-    public EntityOrgansRecipe(ResourceLocation id, EntityType<?> entityType, List<ItemStack> organItems) {
-        this.id = id;
-        this.entityType = entityType;
-        this.organItems = organItems;
+    public int sourceX(int index) {
+        return layout.getPlayerInventoryPosition().getX() + 8 + index % 9 * 18;
     }
 
-    public ResourceLocation getId() {
-        return this.id;
+    public int sourceY(int index) {
+        return layout.getPlayerInventoryPosition().getY() + (index < 27 ? 84 + index / 9 * 18 : 142);
     }
 
-    public EntityType<?> getEntityType() {
-        return this.entityType;
-    }
-
-    public List<ItemStack> getOrganItems() {
-        return this.organItems;
-    }
+    public record Source(EntityType<?> entity, SpawnEggItem egg) {}
 }

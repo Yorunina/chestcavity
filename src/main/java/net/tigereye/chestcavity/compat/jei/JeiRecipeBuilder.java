@@ -1,99 +1,112 @@
 package net.tigereye.chestcavity.compat.jei;
 
+import mezz.jei.api.ingredients.ITypedIngredient;
+import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.tigereye.chestcavity.ChestCavity;
 import net.tigereye.chestcavity.chestcavities.ChestCavityInventory;
 import net.tigereye.chestcavity.chestcavities.ChestCavityType;
-import net.tigereye.chestcavity.chestcavities.json.ccAssignment.ChestCavityAssignmentManager;
-import net.tigereye.chestcavity.chestcavities.json.ccType.ChestCavityTypeManager;
+import net.tigereye.chestcavity.chestcavities.json.ChestCavityDataSnapshot;
+import net.tigereye.chestcavity.chestcavities.json.ccInvType.InventoryTypeData;
+import net.tigereye.chestcavity.client.ClientChestCavityData;
 import net.tigereye.chestcavity.compat.jei.recipe.EntityOrgansRecipe;
-import net.tigereye.chestcavity.compat.jei.recipe.OrganSourceRecipe;
+import net.tigereye.chestcavity.compat.jei.recipe.EntityOrgansRecipe.Source;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
-public class JeiRecipeBuilder {
+public class JeiRecipeBuilder implements ISimpleRecipeManagerPlugin<EntityOrgansRecipe> {
+    private record Contents(InventoryTypeData layout, ListTag slots) {}
+    private record Group(ChestCavityInventory inventory, List<Source> sources) {}
 
-    public static List<OrganSourceRecipe> buildOrganSourceRecipes() {
-        List<OrganSourceRecipe> recipes = new ArrayList<>();
-        Map<ResourceLocation, Set<EntityType<?>>> organToEntitiesSetMap = new HashMap<>();
+    private ChestCavityDataSnapshot indexed;
+    private final Map<Item, List<EntityOrgansRecipe>> inputs = new HashMap<>();
+    private final Map<Item, List<EntityOrgansRecipe>> outputs = new HashMap<>();
+    private List<EntityOrgansRecipe> recipes = List.of();
 
-        for (Map.Entry<ResourceLocation, ResourceLocation> assignment : ChestCavityAssignmentManager.ChestCavityAssignments.entrySet()) {
-            ResourceLocation entityId = assignment.getKey();
-            ResourceLocation chestCavityTypeId = assignment.getValue();
-
-            EntityType<?> entityType = ForgeRegistries.ENTITY_TYPES.getValue(entityId);
-            if (entityType == null) continue;
-
-            ChestCavityType chestCavityType = ChestCavityTypeManager.ChestCavityTypes.get(chestCavityTypeId);
-            if (chestCavityType == null) continue;
-
-            ChestCavityInventory inventory = chestCavityType.getDefaultChestCavity();
-            for (int i = 0; i < inventory.getContainerSize(); i++) {
-                ItemStack itemStack = inventory.getItem(i);
-                if (itemStack.isEmpty()) continue;
-
-                ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(itemStack.getItem());
-                if (itemId == null) continue;
-
-                organToEntitiesSetMap.computeIfAbsent(itemId, k -> new HashSet<>()).add(entityType);
+    private void refresh() {
+        ChestCavityDataSnapshot data = ClientChestCavityData.getSnapshot();
+        if (indexed == data) return;
+        inputs.clear();
+        outputs.clear();
+        recipes = data == null ? List.of() : build(data);
+        for (EntityOrgansRecipe recipe : recipes) {
+            for (Source source : recipe.sources()) {
+                if (source.egg() != null) inputs.computeIfAbsent(source.egg(), k -> new ArrayList<>()).add(recipe);
             }
+            recipe.organs().stream().filter(stack -> !stack.isEmpty()).map(ItemStack::getItem).distinct()
+                    .forEach(item -> outputs.computeIfAbsent(item, k -> new ArrayList<>()).add(recipe));
         }
-
-        for (Map.Entry<ResourceLocation, Set<EntityType<?>>> entry : organToEntitiesSetMap.entrySet()) {
-            ResourceLocation itemId = entry.getKey();
-            List<EntityType<?>> entities = new ArrayList<>(entry.getValue());
-
-            ItemStack organItem = new ItemStack(ForgeRegistries.ITEMS.getValue(itemId));
-            ResourceLocation recipeId = new ResourceLocation(ChestCavity.MODID, "organ_source/" + itemId.getPath());
-
-            recipes.add(new OrganSourceRecipe(recipeId, organItem, entities));
-        }
-
-        return recipes;
+        indexed = data;
     }
 
-    public static List<EntityOrgansRecipe> buildEntityOrgansRecipes() {
-        List<EntityOrgansRecipe> recipes = new ArrayList<>();
+    private static List<EntityOrgansRecipe> build(ChestCavityDataSnapshot data) {
+        Map<Contents, Group> groups = new LinkedHashMap<>();
+        for (ResourceLocation id : data.getChestCavityAssignments().keySet().stream().sorted().toList()) {
+            if (!ForgeRegistries.ENTITY_TYPES.containsKey(id)) continue;
+            EntityType<?> entity = ForgeRegistries.ENTITY_TYPES.getValue(id);
+            ChestCavityType type = data.getChestCavityTypes().get(data.getChestCavityAssignments().get(id));
+            if (entity == null || type == null) continue;
+            InventoryTypeData layout = data.getInventoryTypeData().get(type.getInventoryType());
+            ChestCavityInventory inventory = type.getDefaultChestCavity();
+            if (layout == null || inventory == null || layout.getSlotSize() != inventory.getContainerSize()) continue;
 
-        for (Map.Entry<ResourceLocation, ResourceLocation> assignment : ChestCavityAssignmentManager.ChestCavityAssignments.entrySet()) {
-            ResourceLocation entityId = assignment.getKey();
-            ResourceLocation chestCavityTypeId = assignment.getValue();
-
-            EntityType<?> entityType = ForgeRegistries.ENTITY_TYPES.getValue(entityId);
-            if (entityType == null) continue;
-
-            ChestCavityType chestCavityType = ChestCavityTypeManager.ChestCavityTypes.get(chestCavityTypeId);
-            if (chestCavityType == null) continue;
-
-            ChestCavityInventory inventory = chestCavityType.getDefaultChestCavity();
-            List<ItemStack> organItems = new ArrayList<>();
-            Set<ResourceLocation> addedItems = new HashSet<>();
-
-            for (int i = 0; i < inventory.getContainerSize(); i++) {
-                ItemStack itemStack = inventory.getItem(i);
-                if (!itemStack.isEmpty()) {
-                    ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(itemStack.getItem());
-                    if (itemId != null && !addedItems.contains(itemId)) {
-                        addedItems.add(itemId);
-                        organItems.add(itemStack.copy());
-                    }
-                }
-            }
-
-            if (!organItems.isEmpty()) {
-                ResourceLocation recipeId = new ResourceLocation(ChestCavity.MODID, "entity_organs/" + entityId.getNamespace() + "_" + entityId.getPath());
-                recipes.add(new EntityOrgansRecipe(recipeId, entityType, organItems));
-            }
+            Contents key = new Contents(layout, inventory.createTag());
+            Group group = groups.computeIfAbsent(key, k -> new Group(inventory, new ArrayList<>()));
+            group.sources().add(new Source(entity, ForgeSpawnEggItem.fromEntityType(entity)));
         }
+        List<EntityOrgansRecipe> result = new ArrayList<>();
+        groups.forEach((key, group) -> {
+            List<Source> sources = group.sources();
+            List<ItemStack> organs = new ArrayList<>();
+            for (int i = 0; i < key.layout().getSlotSize(); i++) {
+                organs.add(group.inventory().getItem(i).copy());
+            }
+            for (int start = 0; start < sources.size(); start += EntityOrgansRecipe.PAGE_SIZE) {
+                int end = Math.min(start + EntityOrgansRecipe.PAGE_SIZE, sources.size());
+                result.add(new EntityOrgansRecipe(key.layout(), List.copyOf(organs), List.copyOf(sources.subList(start, end))));
+            }
+        });
+        return List.copyOf(result);
+    }
 
+    @Override
+    public boolean isHandledInput(ITypedIngredient<?> ingredient) {
+        return !getRecipesForInput(ingredient).isEmpty();
+    }
+
+    @Override
+    public boolean isHandledOutput(ITypedIngredient<?> ingredient) {
+        return !getRecipesForOutput(ingredient).isEmpty();
+    }
+
+    @Override
+    public List<EntityOrgansRecipe> getRecipesForInput(ITypedIngredient<?> ingredient) {
+        refresh();
+        return lookup(inputs, ingredient);
+    }
+
+    @Override
+    public List<EntityOrgansRecipe> getRecipesForOutput(ITypedIngredient<?> ingredient) {
+        refresh();
+        return lookup(outputs, ingredient);
+    }
+
+    private static List<EntityOrgansRecipe> lookup(Map<Item, List<EntityOrgansRecipe>> index, ITypedIngredient<?> ingredient) {
+        return ingredient.getItemStack().map(stack -> index.get(stack.getItem())).orElse(List.of());
+    }
+
+    @Override
+    public List<EntityOrgansRecipe> getAllRecipes() {
+        refresh();
         return recipes;
     }
 }
