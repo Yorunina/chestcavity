@@ -2,7 +2,9 @@ package net.tigereye.chestcavity.compat.kubejs;
 
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.tigereye.chestcavity.chestcavities.instance.ChestCavityInstance;
+import net.tigereye.chestcavity.compat.kubejs.events.CanReplaceChestCavityJS;
 import net.tigereye.chestcavity.compat.kubejs.events.EvaluateChestCavityJS;
 import net.tigereye.chestcavity.compat.kubejs.events.InitChestCavityJS;
 import net.tigereye.chestcavity.compat.kubejs.events.OpenedEntityTickJS;
@@ -19,6 +21,11 @@ import static net.tigereye.chestcavity.ChestCavity.KUBEJS_LOADED;
 import static net.tigereye.chestcavity.compat.kubejs.CCKubeJSPlugin.*;
 
 public class CCEvents {
+    public static boolean postCanReplaceChestCavity(LivingEntity target, ItemStack source) {
+        if (!KUBEJS_LOADED || target.level().isClientSide) return true;
+        return !CAN_REPLACE_CC.post(new CanReplaceChestCavityJS(target, source)).interruptFalse();
+    }
+
     public static ChestCavityInstance postInitChestCavity(ChestCavityInstance cc) {
         if (KUBEJS_LOADED) {
             InitChestCavityJS event = new InitChestCavityJS(cc, cc.owner, cc.owner.level());

@@ -8,6 +8,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,6 +33,10 @@ import java.util.Objects;
 
 public class ChestCavityUtil {
     public ChestCavityUtil() {
+    }
+
+    public static boolean canReplaceChestCavity(LivingEntity target, ItemStack source) {
+        return CCEvents.postCanReplaceChestCavity(target, source);
     }
 
     public static void addOrganScore(ResourceLocation id, float value, Map<ResourceLocation, Float> organScores) {

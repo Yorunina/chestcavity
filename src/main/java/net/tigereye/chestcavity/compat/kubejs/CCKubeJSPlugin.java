@@ -17,6 +17,8 @@ public class CCKubeJSPlugin extends KubeJSPlugin {
             .server("evaluateChestCavity", () -> EvaluateChestCavityJS.class);
     public static EventHandler INIT_CC = CCGROUP
             .server("initChestCavity", () -> InitChestCavityJS.class);
+    public static EventHandler CAN_REPLACE_CC = CCGROUP
+            .server("canReplaceChestCavity", () -> CanReplaceChestCavityJS.class).hasResult();
     public static EventHandler UPDATE_CC_SCORE = CCGROUP
             .server("updateOrganScore", () -> UpdateOrganScoreJS.class);
 

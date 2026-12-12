@@ -49,7 +49,7 @@ public class SurgicalBox extends Item implements MenuProvider {
         if (!world.isClientSide) {
             if (player.isShiftKeyDown()) {
                 NetworkHooks.openScreen((ServerPlayer) player, this);
-            } else {
+            } else if (ChestCavityUtil.canReplaceChestCavity(player, player.getItemInHand(hand))) {
                 player.startUsingItem(hand);
             }
         }
@@ -70,6 +70,7 @@ public class SurgicalBox extends Item implements MenuProvider {
 
     public static void replaceChestCavity(ItemStack pStack, ChestCavityEntity chestCavityEntity) {
         ChestCavityInstance entityInstance = chestCavityEntity.getChestCavityInstance();
+        if (!ChestCavityUtil.canReplaceChestCavity(entityInstance.owner, pStack)) return;
         InventoryTypeData itemInventoryTypeData = getInventoryTypeData(pStack);
         InventoryTypeData inventoryTypeData = chestCavityEntity.getInventoryTypeData();
 
