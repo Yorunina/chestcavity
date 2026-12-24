@@ -219,12 +219,6 @@ public class ChestCavityInstance implements ContainerListener {
             }
             this.inventory.removeListener(this);
 
-            int newInventorySize = InventoryTypeManager.getInventoryTypeData(this.inventoryType).getSlotSize();
-            if (newInventorySize < this.inventory.getContainerSize()) {
-                for (int i = newInventorySize; i < this.inventory.getContainerSize(); i++) {
-                    this.owner.spawnAtLocation(this.inventory.getItem(i));
-                }
-            }
             this.inventory = new ChestCavityInventory(this);
             if (ccTag.contains("Inventory")) {
                 ListTag nbtList = ccTag.getList("Inventory", 10);
