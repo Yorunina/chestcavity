@@ -21,6 +21,7 @@ import net.tigereye.chestcavity.chestcavities.instance.ChestCavityInstance;
 import net.tigereye.chestcavity.chestcavities.json.ccInvType.InventoryTypeData;
 import net.tigereye.chestcavity.chestcavities.json.organs.OrganData;
 import net.tigereye.chestcavity.compat.kubejs.CCEvents;
+import net.tigereye.chestcavity.compat.origins.OriginPowers;
 import net.tigereye.chestcavity.interfaces.OrganDataProviders;
 import net.tigereye.chestcavity.listeners.OrganAddStatusEffectListeners;
 import net.tigereye.chestcavity.listeners.OrganUpdateListeners;
@@ -36,7 +37,8 @@ public class ChestCavityUtil {
     }
 
     public static boolean canReplaceChestCavity(LivingEntity target, ItemStack source) {
-        return CCEvents.postCanReplaceChestCavity(target, source);
+        if (!CCEvents.postCanReplaceChestCavity(target, source)) return false;
+        return target.level().isClientSide || !ChestCavity.ORIGINS_LOADED || !OriginPowers.preventsReplacement(target);
     }
 
     public static void addOrganScore(ResourceLocation id, float value, Map<ResourceLocation, Float> organScores) {

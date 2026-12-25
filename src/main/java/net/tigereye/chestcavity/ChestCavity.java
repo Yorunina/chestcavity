@@ -16,6 +16,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.tigereye.chestcavity.compat.ftb.ChestCavityQuestEventHandler;
+import net.tigereye.chestcavity.compat.origins.OriginPowers;
 import net.tigereye.chestcavity.config.CCConfig;
 import net.tigereye.chestcavity.mob_effect.ModPotions;
 import net.tigereye.chestcavity.network.ChestCavityNetwork;
@@ -41,6 +42,7 @@ public class ChestCavity {
 
     public static final String COMPATIBILITY_TAG = MODID + ":organ_compatibility";
     public static boolean KUBEJS_LOADED = false;
+    public static boolean ORIGINS_LOADED = false;
 
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
     public static final RegistryObject<CreativeModeTab> GROUP = CREATIVE_TABS.register("tab", () -> new CreativeModeTab.Builder(CreativeModeTab.Row.TOP, 0)
@@ -77,6 +79,10 @@ public class ChestCavity {
 
         if (ModList.get().isLoaded("kubejs")) {
             KUBEJS_LOADED = true;
+        }
+        if (ModList.get().isLoaded("origins")) {
+            ORIGINS_LOADED = true;
+            OriginPowers.register(eventBus);
         }
         ChestCavityQuestEventHandler.getInstance().init();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.tigereye.chestcavity.recipes.CulturingRecipes::onDatapackSync);
