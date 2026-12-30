@@ -41,6 +41,15 @@ public class ChestCavityInventory extends SimpleContainer {
         }
     }
 
+    public boolean canMergeAt(int index, ItemStack output) {
+        if (output == null || output.isEmpty() || index < 0 || index >= getContainerSize()) return false;
+        ItemStack current = getItem(index);
+        int limit = Math.min(getMaxStackSize(), output.getMaxStackSize());
+        if (current.isEmpty()) return output.getCount() <= limit;
+        return ItemStack.isSameItemSameTags(current, output)
+                && output.getCount() <= Math.min(limit, current.getMaxStackSize()) - current.getCount();
+    }
+
     public int countEmpty() {
         int empty = 0;
         for (int i = 0; i < this.getContainerSize(); ++i) {

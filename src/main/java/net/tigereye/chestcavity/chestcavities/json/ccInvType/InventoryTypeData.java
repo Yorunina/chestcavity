@@ -63,10 +63,13 @@ public class InventoryTypeData {
     }
 
     public ChestCavitySlotDefinition getRelativeSlotDefinition(int relativeX, int relativeY) {
-        if (relativeSlotMap.containsKey(relativeX) && relativeSlotMap.get(relativeX).containsKey(relativeY)) {
-            return relativeSlotMap.get(relativeX).get(relativeY);
-        }
-        return null;
+        var column = relativeSlotMap.get(relativeX);
+        return column == null ? null : column.get(relativeY);
+    }
+
+    public ChestCavitySlotDefinition getOffsetSlot(int index, int dx, int dy) {
+        var origin = getSlotDefinition(index);
+        return getRelativeSlotDefinition(origin.getRelativeX() + dx, origin.getRelativeY() + dy);
     }
 
     public void setBackgroundTexture(ResourceLocation backgroundTexture) {
