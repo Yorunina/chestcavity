@@ -9,6 +9,7 @@ import io.github.edwinmindcraft.apoli.api.IDynamicFeatureConfiguration;
 import io.github.edwinmindcraft.apoli.api.component.IPowerContainer;
 import io.github.edwinmindcraft.apoli.api.power.factory.PowerFactory;
 import io.github.edwinmindcraft.origins.api.OriginsAPI;
+import io.github.edwinmindcraft.origins.api.capabilities.IOriginContainer;
 import io.github.edwinmindcraft.origins.api.event.OriginChangedEvent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -124,6 +125,52 @@ public class InitChestCavityPower extends PowerFactory<InitChestCavityPower.Conf
                 }
             }
         });
+    }
+
+    public static boolean tryUpgradeExpansion(ServerPlayer player, ResourceLocation layerId, ResourceLocation sourceId,
+                                              ResourceLocation trigger) {
+        var container = IOriginContainer.get(player).orElse(null);
+        var layers = OriginsAPI.getLayersRegistry(player.server);
+        var layer = layers.get(layerId);
+        if (container == null || layer == null || !layer.enabled() || !container.hasOrigin(layer)) return false;
+        var origins = OriginsAPI.getOriginsRegistry(player.server);
+        var source = origins.get(sourceId);
+        if (source == null) return false;
+        var target = source.findUpgrade(trigger).filter(u -> u.origin().isBound()).flatMap(u -> u.origin().unwrapKey()).orElse(null);
+        if (target == null || sourceId.equals(target.location())) return false;
+        var current = container.getOrigin(layer);
+        boolean retry = target.equals(current);
+        if (!retry && !sourceId.equals(current.location())) return false;
+
+        var origin = origins.get(target);
+        if (origin == null) return false;
+        var powers = origin.getValidPowers().filter(p -> p.isBound() && p.value().getConfiguration() instanceof Config).toList();
+        if (powers.size() != 1) return false;
+        var power = powers.get(0);
+        var config = (Config) power.value().getConfiguration();
+        if (!config.mode().equals("expand") || power.unwrapKey().isEmpty()) return false;
+        var type = InventoryTypeManager.InventoryTypeData.get(config.inventoryType());
+        var cc = ((ChestCavityEntity) player).getChestCavityInstance();
+        if (type == null || type.getSlotSize() <= cc.inventory.getContainerSize()) return false;
+        Migration preview = prepare(player, config, cc, type.getSlotSize());
+        if (preview == null) return false;
+        var expected = preview.inventory().createTag().copy();
+        if (retry) {
+            var id = power.unwrapKey().get().location();
+            if (!IPowerContainer.get(player).map(c -> c.hasPower(id, OriginsAPI.getPowerSource(target))).orElse(false)) return false;
+            install(player, cc, type.getId(), preview);
+        } else {
+            var advancement = player.server.getAdvancements().getAdvancement(trigger);
+            if (advancement == null || advancement.getCriteria().size() != 1) return false;
+            var progress = player.getAdvancements();
+            if (progress.getOrStartProgress(advancement).isDone()) {
+                container.setOrigin(layers.getResourceKey(layer).orElseThrow(), target);
+            } else {
+                progress.award(advancement, advancement.getCriteria().keySet().iterator().next());
+            }
+        }
+        return target.equals(container.getOrigin(layer)) && config.inventoryType().equals(cc.inventoryType)
+                && cc.inventory.getContainerSize() == type.getSlotSize() && expected.equals(cc.inventory.createTag());
     }
 
     public static boolean canMigrate(ServerPlayer player, ResourceLocation powerId) {
