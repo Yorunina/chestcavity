@@ -6,30 +6,38 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.function.Consumer;
 
 public final class OverlayHudEntry {
     private final ResourceLocation id;
-    @Nullable
-    private final TagKey<Item> tag;
+    private final List<TagKey<Item>> tags;
     private final Consumer<OverlayHudLineJS> renderer;
 
     private OverlayHudEntry(
             ResourceLocation id,
-            @Nullable TagKey<Item> tag,
+            List<TagKey<Item>> tags,
             Consumer<OverlayHudLineJS> renderer
     ) {
         this.id = id;
-        this.tag = tag;
+        this.tags = List.copyOf(tags);
         this.renderer = renderer;
     }
 
     public static OverlayHudEntry score(ResourceLocation id, Consumer<OverlayHudLineJS> renderer) {
-        return new OverlayHudEntry(id, null, renderer);
+        return new OverlayHudEntry(id, List.of(), renderer);
     }
 
     public static OverlayHudEntry tag(ResourceLocation id, Consumer<OverlayHudLineJS> renderer) {
-        return new OverlayHudEntry(id, TagKey.create(Registries.ITEM, id), renderer);
+        return new OverlayHudEntry(id, List.of(TagKey.create(Registries.ITEM, id)), renderer);
+    }
+
+    public static OverlayHudEntry tagCombo(
+            ResourceLocation id,
+            List<TagKey<Item>> tags,
+            Consumer<OverlayHudLineJS> renderer
+    ) {
+        return new OverlayHudEntry(id, tags, renderer);
     }
 
     public ResourceLocation getId() {
@@ -38,7 +46,15 @@ public final class OverlayHudEntry {
 
     @Nullable
     public TagKey<Item> getTag() {
-        return tag;
+        return tags.isEmpty() ? null : tags.get(0);
+    }
+
+    public List<TagKey<Item>> getTags() {
+        return tags;
+    }
+
+    public boolean isComboTag() {
+        return tags.size() > 1;
     }
 
     public Consumer<OverlayHudLineJS> getRenderer() {

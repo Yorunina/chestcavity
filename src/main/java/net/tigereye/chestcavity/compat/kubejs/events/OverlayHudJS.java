@@ -1,15 +1,22 @@
 package net.tigereye.chestcavity.compat.kubejs.events;
 
 import dev.latvian.mods.kubejs.event.EventJS;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.tigereye.chestcavity.client.overlay.OverlayHudCatalog;
 import net.tigereye.chestcavity.client.overlay.OverlayHudEntry;
 import net.tigereye.chestcavity.client.overlay.OverlayHudLineJS;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -59,6 +66,23 @@ public class OverlayHudJS extends EventJS {
     public OverlayHudJS addTag(String id, Consumer<OverlayHudLineJS> renderer) {
         ResourceLocation resourceLocation = requireId(id, true, "item tag");
         tags.put(resourceLocation, OverlayHudEntry.tag(resourceLocation, requireRenderer(renderer, "Tag")));
+        return this;
+    }
+
+    public OverlayHudJS addTagCombo(String id, List<String> tagIds, Consumer<OverlayHudLineJS> renderer) {
+        ResourceLocation comboId = requireId(id, false, "tag combo");
+        if (tagIds == null || tagIds.isEmpty()) {
+            throw new IllegalArgumentException("Tag combo " + comboId + " requires at least one tag id");
+        }
+        Set<ResourceLocation> uniqueTagIds = new LinkedHashSet<>();
+        for (String tagId : tagIds) {
+            uniqueTagIds.add(requireId(tagId, true, "item tag"));
+        }
+        List<TagKey<Item>> tagKeys = new ArrayList<>(uniqueTagIds.size());
+        for (ResourceLocation tagLocation : uniqueTagIds) {
+            tagKeys.add(TagKey.create(Registries.ITEM, tagLocation));
+        }
+        tags.put(comboId, OverlayHudEntry.tagCombo(comboId, tagKeys, requireRenderer(renderer, "Tag combo")));
         return this;
     }
 

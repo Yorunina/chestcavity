@@ -14,6 +14,7 @@ import net.tigereye.chestcavity.compat.kubejs.CCEvents;
 import net.tigereye.chestcavity.ui.ChestCavityScreen;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -208,25 +209,39 @@ public final class OverlayHudPanel {
         InventoryTypeData inventoryTypeData = screen.getInventoryTypeData();
         int slotSize = inventoryTypeData.getSlotSize();
         for (OverlayHudEntry entry : catalog.getTags()) {
-            TagKey<Item> tag = entry.getTag();
-            if (tag == null) {
+            List<TagKey<Item>> entryTags = entry.getTags();
+            if (entryTags.isEmpty()) {
                 continue;
             }
-            int count = 0;
+            Map<String, Integer> counts = new LinkedHashMap<>();
+            for (TagKey<Item> tag : entryTags) {
+                counts.put(tag.location().toString(), 0);
+            }
             for (int i = 0; i < slotSize && i < screen.getMenu().slots.size(); i++) {
                 if (Objects.equals(inventoryTypeData.getSlotType(i), "container_slot")) {
                     continue;
                 }
                 Slot slot = screen.getMenu().slots.get(i);
                 ItemStack stack = slot.getItem();
-                if (!stack.isEmpty() && stack.is(tag)) {
-                    count++;
+                if (stack.isEmpty()) {
+                    continue;
+                }
+                for (TagKey<Item> tag : entryTags) {
+                    if (stack.is(tag)) {
+                        counts.merge(tag.location().toString(), stack.getCount(), Integer::sum);
+                    }
                 }
             }
-            if (count <= 0) {
+            int minCount = Integer.MAX_VALUE;
+            for (int value : counts.values()) {
+                if (value < minCount) {
+                    minCount = value;
+                }
+            }
+            if (minCount <= 0) {
                 continue;
             }
-            OverlayHudLineJS line = new OverlayHudLineJS(count);
+            OverlayHudLineJS line = new OverlayHudLineJS(minCount, counts, true);
             entry.getRenderer().accept(line);
             if (line.shouldShow()) {
                 tagRows.add(new Row(line.getText(), line.getHover()));
